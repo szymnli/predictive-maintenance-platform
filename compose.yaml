@@ -5,8 +5,11 @@ services:
       POSTGRES_DB: ${POSTGRES_DB}
       POSTGRES_USER: ${POSTGRES_USER}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      PDM_WRITER_PASSWORD: ${PDM_WRITER_PASSWORD}
+      PDM_READER_PASSWORD: ${PDM_READER_PASSWORD}
     volumes:
       - pgdata:/var/lib/postgresql/data
+      - ./db/init:/docker-entrypoint-initdb.d:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
       interval: 5s
@@ -17,6 +20,11 @@ services:
   api:
     build: ./app
     image: pdm-api:dev
+    environment:
+      DB_HOST: db
+      DB_NAME: ${POSTGRES_DB}
+      DB_WRITER_PASSWORD: ${PDM_WRITER_PASSWORD}
+      DB_READER_PASSWORD: ${PDM_READER_PASSWORD}
     depends_on:
       db:
         condition: service_healthy
