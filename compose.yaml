@@ -25,6 +25,7 @@ services:
       DB_NAME: ${POSTGRES_DB}
       DB_WRITER_PASSWORD: ${PDM_WRITER_PASSWORD}
       DB_READER_PASSWORD: ${PDM_READER_PASSWORD}
+      API_TOKENS: ${API_TOKENS}
     depends_on:
       db:
         condition: service_healthy
