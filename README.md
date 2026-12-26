@@ -1,10 +1,10 @@
 # predictive-maintenance-platform
 
-A small industrial telemetry platform used to practise DevOps and security: containerised services, least-privilege access, infrastructure as code (Terraform, Ansible), CI/CD pipelines and monitoring across three environments (dev, stage, prod). Machine data is simulated using the [AI4I 2020 Predictive Maintenance dataset](https://archive.ics.uci.edu/dataset/601/ai4i+2020+predictive+maintenance+dataset).
+A small industrial telemetry platform used to practise DevOps and security: containerised services, least-privilege access, infrastructure as code (Terraform, Ansible), CI/CD pipelines and monitoring across three environments (dev, stage, prod). Machine data is simulated using the AI4I 2020 Predictive Maintenance dataset.
 
 ## Status
 
-Work in progress. The local stack (nginx, API, PostgreSQL) is done. Azure infrastructure with Terraform is next.
+Work in progress. The local stack (nginx, API, PostgreSQL) and the dev environment on Azure (Terraform, Ansible) are done. Stage and prod environments are next.
 
 ## Architecture
 

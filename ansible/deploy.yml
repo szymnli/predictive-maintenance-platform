@@ -1,0 +1,90 @@
+- name: Deploy application
+  hosts: dev
+  become: true
+
+  vars:
+    app_dir: /opt/pdm
+    repo_dir: "{{ playbook_dir }}/.."
+
+  tasks:
+    - name: Create application directories
+      ansible.builtin.file:
+        path: "{{ app_dir }}/{{ item }}"
+        state: directory
+        mode: "0755"
+      loop:
+        - app
+        - db/init
+        - nginx/templates
+        - nginx/certs
+
+    - name: Copy API source
+      ansible.builtin.copy:
+        src: "{{ repo_dir }}/app/{{ item }}"
+        dest: "{{ app_dir }}/app/{{ item }}"
+        mode: "0644"
+      loop:
+        - .dockerignore
+        - Dockerfile
+        - main.py
+        - requirements.txt
+      register: api_source
+
+    - name: Copy Compose file and database init script
+      ansible.builtin.copy:
+        src: "{{ repo_dir }}/{{ item }}"
+        dest: "{{ app_dir }}/{{ item }}"
+        mode: "0644"
+      loop:
+        - compose.yaml
+        - db/init/01-init.sh
+
+    - name: Copy nginx config
+      ansible.builtin.copy:
+        src: "{{ repo_dir }}/nginx/templates/default.conf.template"
+        dest: "{{ app_dir }}/nginx/templates/default.conf.template"
+        mode: "0644"
+      notify: Restart nginx
+
+    - name: Create .env with secrets
+      ansible.builtin.template:
+        src: env.j2
+        dest: "{{ app_dir }}/.env"
+        mode: "0600"
+      no_log: true
+
+    - name: Generate self-signed certificate
+      ansible.builtin.command:
+        cmd: >-
+          openssl req -x509 -newkey rsa:2048 -nodes -days 365
+          -keyout {{ app_dir }}/nginx/certs/server.key
+          -out {{ app_dir }}/nginx/certs/server.crt
+          -subj "/CN=pdm-dev"
+          -addext "subjectAltName=DNS:localhost,IP:{{ ansible_host }}"
+        creates: "{{ app_dir }}/nginx/certs/server.crt"
+
+    - name: Start application
+      community.docker.docker_compose_v2:
+        project_src: "{{ app_dir }}"
+        state: present
+        build: "{{ 'always' if api_source is changed else 'policy' }}"
+
+    - name: Restart nginx now if its config changed
+      ansible.builtin.meta: flush_handlers
+
+    - name: Wait until API responds through nginx
+      ansible.builtin.uri:
+        url: https://localhost/health
+        ca_path: "{{ app_dir }}/nginx/certs/server.crt"
+      register: health
+      until: health.status == 200
+      retries: 10
+      delay: 3
+
+  handlers:
+    - name: Restart nginx
+      community.docker.docker_compose_v2:
+        project_src: "{{ app_dir }}"
+        state: restarted
+        services:
+          - nginx

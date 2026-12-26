@@ -1,0 +1,6 @@
+all:
+  hosts:
+    dev:
+      ansible_host: "{{ lookup('ansible.builtin.env', 'PDM_DEV_IP') }}"
+      ansible_user: pdmadmin
+      ansible_python_interpreter: /usr/bin/python3
