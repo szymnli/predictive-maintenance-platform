@@ -1,5 +1,5 @@
 - name: Prepare Docker host
-  hosts: dev
+  hosts: "{{ target }}"
   become: true
 
   tasks:

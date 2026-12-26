@@ -1,6 +1,9 @@
 all:
   hosts:
     dev:
-      ansible_host: "{{ lookup('ansible.builtin.env', 'PDM_DEV_IP') }}"
-      ansible_user: pdmadmin
-      ansible_python_interpreter: /usr/bin/python3
+    stage:
+    prod:
+  vars:
+    ansible_host: "{{ lookup('ansible.builtin.env', 'PDM_' ~ (inventory_hostname | upper) ~ '_IP') }}"
+    ansible_user: pdmadmin
+    ansible_python_interpreter: /usr/bin/python3

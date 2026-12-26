@@ -1,5 +1,5 @@
 - name: Deploy application
-  hosts: dev
+  hosts: "{{ target }}"
   become: true
 
   vars:
@@ -59,7 +59,7 @@
           openssl req -x509 -newkey rsa:2048 -nodes -days 365
           -keyout {{ app_dir }}/nginx/certs/server.key
           -out {{ app_dir }}/nginx/certs/server.crt
-          -subj "/CN=pdm-dev"
+          -subj "/CN=pdm-{{ inventory_hostname }}"
           -addext "subjectAltName=DNS:localhost,IP:{{ ansible_host }}"
         creates: "{{ app_dir }}/nginx/certs/server.crt"
 
