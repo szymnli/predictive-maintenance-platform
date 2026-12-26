@@ -18,8 +18,7 @@ services:
     networks: [backend]
 
   api:
-    build: ./app
-    image: pdm-api:dev
+    image: ${API_IMAGE:-pdm-api:dev}
     environment:
       DB_HOST: db
       DB_NAME: ${POSTGRES_DB}
