@@ -19,3 +19,23 @@ variable "vm_size" {
   type        = string
   default     = "Standard_B2ats_v2"
 }
+
+variable "environment" {
+  description = "Environment name, used in resource names and tags"
+  type        = string
+
+  validation {
+    condition     = contains(["dev", "stage", "prod"], var.environment)
+    error_message = "environment must be dev, stage or prod."
+  }
+}
+
+variable "vnet_cidr" {
+  description = "Address space of the virtual network, e.g. 10.10.0.0/16"
+  type        = string
+}
+
+variable "admin_ssh_public_key" {
+  description = "Public SSH key of the VM administrator"
+  type        = string
+}

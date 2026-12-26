@@ -1,22 +1,22 @@
-resource "azurerm_virtual_network" "dev" {
-  name                = "vnet-pdm-${local.environment}"
-  location            = azurerm_resource_group.dev.location
-  resource_group_name = azurerm_resource_group.dev.name
-  address_space       = ["10.10.0.0/16"]
+resource "azurerm_virtual_network" "this" {
+  name                = "vnet-pdm-${var.environment}"
+  location            = azurerm_resource_group.this.location
+  resource_group_name = azurerm_resource_group.this.name
+  address_space       = [var.vnet_cidr]
   tags                = local.tags
 }
 
-resource "azurerm_subnet" "app" {
+resource "azurerm_subnet" "this" {
   name                 = "snet-app"
-  resource_group_name  = azurerm_resource_group.dev.name
-  virtual_network_name = azurerm_virtual_network.dev.name
-  address_prefixes     = ["10.10.1.0/24"]
+  resource_group_name  = azurerm_resource_group.this.name
+  virtual_network_name = azurerm_virtual_network.this.name
+  address_prefixes     = [cidrsubnet(var.vnet_cidr, 8, 1)]
 }
 
-resource "azurerm_network_security_group" "app" {
-  name                = "nsg-pdm-${local.environment}-app"
-  location            = azurerm_resource_group.dev.location
-  resource_group_name = azurerm_resource_group.dev.name
+resource "azurerm_network_security_group" "this" {
+  name                = "nsg-pdm-${var.environment}-app"
+  location            = azurerm_resource_group.this.location
+  resource_group_name = azurerm_resource_group.this.name
   tags                = local.tags
 
   security_rule {
@@ -56,7 +56,7 @@ resource "azurerm_network_security_group" "app" {
   }
 }
 
-resource "azurerm_subnet_network_security_group_association" "app" {
-  subnet_id                 = azurerm_subnet.app.id
-  network_security_group_id = azurerm_network_security_group.app.id
+resource "azurerm_subnet_network_security_group_association" "this" {
+  subnet_id                 = azurerm_subnet.this.id
+  network_security_group_id = azurerm_network_security_group.this.id
 }

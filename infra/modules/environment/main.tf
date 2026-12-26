@@ -1,15 +1,13 @@
 locals {
-  environment = "dev"
-
   tags = {
     project     = "predictive-maintenance-platform"
-    environment = local.environment
+    environment = var.environment
     managed_by  = "terraform"
   }
 }
 
-resource "azurerm_resource_group" "dev" {
-  name     = "rg-pdm-${local.environment}"
+resource "azurerm_resource_group" "this" {
+  name     = "rg-pdm-${var.environment}"
   location = var.location
   tags     = local.tags
 }
