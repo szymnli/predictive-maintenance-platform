@@ -1,7 +1,7 @@
 #!/bin/bash
 set -euo pipefail
 
-LOCATION="${LOCATION:-polandcentral}"
+LOCATION="${LOCATION:-germanywestcentral}"
 RG="rg-pdm-tfstate"
 SA="stpdmtf$(openssl rand -hex 3)"
 CONTAINER="tfstate"
