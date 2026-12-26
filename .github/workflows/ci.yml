@@ -37,3 +37,34 @@ jobs:
       - run: terraform fmt -check -recursive infra
       - run: terraform -chdir=infra/envs/${{ matrix.environment }} init -backend=false
       - run: terraform -chdir=infra/envs/${{ matrix.environment }} validate
+
+  image:
+    needs: [api, terraform]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      packages: write
+    env:
+      IMAGE: ghcr.io/szymnli/pdm-api:${{ github.sha }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Build image
+        run: >-
+          docker build
+          --label org.opencontainers.image.source=https://github.com/${{ github.repository }}
+          -t "$IMAGE" app
+      - name: Scan image
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: ${{ env.IMAGE }}
+          scanners: vuln
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          exit-code: "1"
+      - name: Push image
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          echo "$GITHUB_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          docker push "$IMAGE"
