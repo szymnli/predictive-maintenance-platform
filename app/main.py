@@ -19,6 +19,7 @@ DB_NAME = os.environ["DB_NAME"]
 
 # --- Połączenia z bazą: osobne konto do zapisu i do odczytu ---
 
+
 def writer_conn():
     return psycopg.connect(
         host=DB_HOST,
@@ -38,6 +39,7 @@ def reader_conn():
 
 
 # --- Uwierzytelnianie i autoryzacja ---
+
 
 @dataclass(frozen=True)
 class Client:
@@ -85,11 +87,14 @@ def require_role(role: str):
                 detail="Insufficient permissions",
             )
         return client
+
     return checker
+
 
 WriterClient = Annotated[Client, Depends(require_role("writer"))]
 ReaderClient = Annotated[Client, Depends(require_role("reader"))]
 # --- Model danych ---
+
 
 class Reading(BaseModel):
     product_id: str = Field(pattern=r"^[LMH]\d{5}$")
@@ -102,6 +107,7 @@ class Reading(BaseModel):
 
 
 # --- Endpointy ---
+
 
 @app.get("/health")
 def health():
