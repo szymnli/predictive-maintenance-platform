@@ -63,3 +63,18 @@ def test_impossible_temperature_is_rejected():
     bad = READING | {"air_temp_k": 5000}
     response = client.post("/readings", headers=auth(WRITER), json=bad)
     assert response.status_code == 422
+
+
+def test_metrics_count_rejected_requests():
+    client.get("/readings")
+    body = client.get("/metrics").text
+    assert (
+        'pdm_http_requests_total{method="GET",route="/readings",status="401"}' in body
+    )
+
+
+def test_unknown_paths_share_one_label():
+    client.get("/random-scanner-path")
+    body = client.get("/metrics").text
+    assert 'route="unmatched",status="404"' in body
+    assert "random-scanner-path" not in body

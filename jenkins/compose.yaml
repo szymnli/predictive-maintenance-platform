@@ -1,0 +1,26 @@
+name: pdm-jenkins
+
+services:
+  jenkins:
+    build:
+      context: ..
+      dockerfile: jenkins/Dockerfile
+    ports:
+      - "127.0.0.1:8081:8080"
+    volumes:
+      - jenkins_home:/var/jenkins_home
+    secrets:
+      - admin_password
+      - ssh_key
+      - vault_pass
+
+secrets:
+  admin_password:
+    file: ../secrets/jenkins_admin.password
+  ssh_key:
+    file: ${SSH_KEY_FILE:-~/.ssh/id_ed25519}
+  vault_pass:
+    file: ~/.config/pdm/vault_pass
+
+volumes:
+  jenkins_home:

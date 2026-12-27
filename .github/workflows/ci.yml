@@ -38,8 +38,21 @@ jobs:
       - run: terraform -chdir=infra/envs/${{ matrix.environment }} init -backend=false
       - run: terraform -chdir=infra/envs/${{ matrix.environment }} validate
 
+  alerts:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Check config and test alert rules
+        run: |
+          promtool() {
+            docker run --rm -v "$PWD/monitoring/prometheus:/rules:ro" -w /rules \
+              --entrypoint promtool prom/prometheus:v3.17.0 "$@"
+          }
+          promtool check config prometheus.yml
+          promtool test rules alerts_test.yml
+
   image:
-    needs: [api, terraform]
+    needs: [api, terraform, alerts]
     runs-on: ubuntu-24.04
     permissions:
       contents: read

@@ -12,6 +12,11 @@ server {
     ssl_certificate_key /etc/nginx/certs/server.key;
     ssl_protocols       TLSv1.2 TLSv1.3;
 
+    # Metrics are read only by Prometheus, inside the Docker network
+    location = /metrics {
+        return 404;
+    }
+
     location / {
         proxy_pass http://api:8000;
         proxy_set_header Host $host;

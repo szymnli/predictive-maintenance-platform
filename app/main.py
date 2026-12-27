@@ -1,13 +1,21 @@
 import hashlib
 import hmac
 import os
+import time
 import uuid
 from dataclasses import dataclass
 from typing import Annotated
 
 import psycopg
-from fastapi import Depends, FastAPI, HTTPException, Query, status
+from fastapi import Depends, FastAPI, HTTPException, Query, Request, Response, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+from prometheus_client import (
+    CONTENT_TYPE_LATEST,
+    Counter,
+    Gauge,
+    Histogram,
+    generate_latest,
+)
 from psycopg.rows import dict_row
 from pydantic import BaseModel, Field
 
@@ -15,6 +23,49 @@ app = FastAPI(title="Predictive Maintenance API")
 
 DB_HOST = os.environ["DB_HOST"]
 DB_NAME = os.environ["DB_NAME"]
+
+
+# --- Metrics for Prometheus ---
+
+REQUESTS = Counter(
+    "pdm_http_requests_total", "HTTP requests", ["method", "route", "status"]
+)
+LATENCY = Histogram(
+    "pdm_http_request_duration_seconds", "HTTP request duration", ["method", "route"]
+)
+READINGS = Counter("pdm_readings_total", "Stored readings", ["machine_failure"])
+LAST_READING = Gauge(
+    "pdm_last_reading_timestamp_seconds", "Unix time of the last stored reading"
+)
+LAST_READING.set_to_current_time()
+
+# Start from zero. Without this Prometheus would miss the first burst of rejections.
+for method, code in [
+    ("POST", "201"),
+    ("POST", "401"),
+    ("POST", "403"),
+    ("POST", "422"),
+    ("GET", "401"),
+    ("GET", "403"),
+]:
+    REQUESTS.labels(method, "/readings", code)
+
+
+@app.middleware("http")
+async def record_metrics(request: Request, call_next):
+    started = time.perf_counter()
+    code = 500
+    try:
+        response = await call_next(request)
+        code = response.status_code
+        return response
+    finally:
+        # Route template, not the requested URL, so the number of label values is fixed.
+        matched = request.scope.get("route")
+        route = getattr(matched, "path", "unmatched")
+        if route != "/metrics":
+            REQUESTS.labels(request.method, route, str(code)).inc()
+            LATENCY.labels(request.method, route).observe(time.perf_counter() - started)
 
 
 # --- Połączenia z bazą: osobne konto do zapisu i do odczytu ---
@@ -114,6 +165,11 @@ def health():
     return {"status": "healthy"}
 
 
+@app.get("/metrics", include_in_schema=False)
+def metrics():
+    return Response(generate_latest(), media_type=CONTENT_TYPE_LATEST)
+
+
 @app.post("/readings", status_code=status.HTTP_201_CREATED)
 def create_reading(reading: Reading, client: WriterClient):
     reading_id = uuid.uuid4()
@@ -138,6 +194,8 @@ def create_reading(reading: Reading, client: WriterClient):
                 reading.machine_failure,
             ),
         )
+    READINGS.labels(str(reading.machine_failure).lower()).inc()
+    LAST_READING.set_to_current_time()
     return {"id": str(reading_id)}
 
 

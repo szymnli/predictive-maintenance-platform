@@ -38,6 +38,14 @@
         mode: "0644"
       notify: Restart nginx
 
+    - name: Copy monitoring config
+      ansible.builtin.copy:
+        src: "{{ repo_dir }}/monitoring/"
+        dest: "{{ app_dir }}/monitoring/"
+        mode: "0644"
+        directory_mode: "0755"
+      notify: Restart monitoring
+
     - name: Create .env with secrets
       ansible.builtin.template:
         src: env.j2
@@ -62,7 +70,7 @@
         pull: missing
         build: never
 
-    - name: Restart nginx now if its config changed
+    - name: Restart services now if their config changed
       ansible.builtin.meta: flush_handlers
 
     - name: Wait until API responds through nginx
@@ -74,6 +82,18 @@
       retries: 10
       delay: 3
 
+    - name: Check that API rejects requests without a token
+      ansible.builtin.uri:
+        url: https://localhost/readings
+        ca_path: "{{ app_dir }}/nginx/certs/server.crt"
+        status_code: 401
+
+    - name: Check that metrics are not public
+      ansible.builtin.uri:
+        url: https://localhost/metrics
+        ca_path: "{{ app_dir }}/nginx/certs/server.crt"
+        status_code: 404
+
   handlers:
     - name: Restart nginx
       community.docker.docker_compose_v2:
@@ -81,3 +101,11 @@
         state: restarted
         services:
           - nginx
+
+    - name: Restart monitoring
+      community.docker.docker_compose_v2:
+        project_src: "{{ app_dir }}"
+        state: restarted
+        services:
+          - prometheus
+          - grafana

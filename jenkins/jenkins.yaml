@@ -1,0 +1,54 @@
+jenkins:
+  systemMessage: "Deployments of predictive-maintenance-platform: dev, stage, approval, prod"
+  numExecutors: 1
+  securityRealm:
+    local:
+      allowsSignup: false
+      users:
+        - id: admin
+          password: "${trim:${readFile:/run/secrets/admin_password}}"
+  authorizationStrategy:
+    loggedInUsersCanDoAnything:
+      allowAnonymousRead: false
+
+credentials:
+  system:
+    domainCredentials:
+      - credentials:
+          - basicSSHUserPrivateKey:
+              scope: GLOBAL
+              id: vm-ssh-key
+              username: pdmadmin
+              description: SSH key for the virtual machines
+              privateKeySource:
+                directEntry:
+                  privateKey: "${readFile:/run/secrets/ssh_key}"
+          - file:
+              scope: GLOBAL
+              id: ansible-vault-password
+              description: Password that decrypts Ansible Vault files
+              fileName: vault_pass
+              secretBytes: "${readFileBase64:/run/secrets/vault_pass}"
+
+jobs:
+  - script: |
+      pipelineJob('deploy') {
+        description('Deploys one image to dev, stage and, after approval, prod')
+        parameters {
+          stringParam('IMAGE_TAG', '', 'Full commit hash of the image to deploy')
+          stringParam('DEV_IP', '', 'Public IP of the dev VM')
+          stringParam('STAGE_IP', '', 'Public IP of the stage VM')
+          stringParam('PROD_IP', '', 'Public IP of the prod VM')
+        }
+        definition {
+          cpsScm {
+            scm {
+              git {
+                remote { url('https://github.com/szymnli/predictive-maintenance-platform.git') }
+                branch('main')
+              }
+            }
+            scriptPath('Jenkinsfile')
+          }
+        }
+      }
