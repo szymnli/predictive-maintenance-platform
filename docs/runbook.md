@@ -42,12 +42,13 @@ Saves the readings to `backups/` and to the `backups` container in the state sto
 
 1. Create the VM: `terraform -chdir=infra/envs/dev apply`
 2. Set its new address: `export PDM_DEV_IP=$(terraform -chdir=infra/envs/dev output -raw public_ip)`
-3. Install Docker and deploy the last working version:
+3. Confirm the host key of the new VM: `ssh pdmadmin@$PDM_DEV_IP hostname`. Without this Ansible stops with "Host key verification failed".
+4. Install Docker and deploy the last working version:
 
    ```bash
    (cd ansible && ansible-playbook playbook.yml deploy.yml -e target=dev -e image_tag=<commit-hash>)
    ```
 
-4. Restore the newest backup: `./scripts/restore.sh dev`
+5. Restore the newest backup: `./scripts/restore.sh dev`
 
 The restore refuses to run if the table already contains readings, so it cannot create duplicates or mix data.
