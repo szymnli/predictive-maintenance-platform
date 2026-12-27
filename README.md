@@ -40,7 +40,7 @@ nginx is the only service exposed to the internet, so it has no network path to 
        │   nginx  ◄──►  api       │
        └──────────────────────────┘
                    api  ◄──►  db
-               └──────── backend ────────┘
+               └────── backend ──────┘
 ```
 
 ### From commit to production
@@ -132,6 +132,8 @@ python3 scripts/replay.py --count 500 --interval 0.5
 `--broken-sensor 0.2` makes 20% of the readings impossible. The API rejects them and an alert fires after about two minutes.
 
 ## Monitoring
+
+![Grafana dashboard during a simulated sensor failure](docs/grafana.png)
 
 | Address | What it shows |
 |---|---|
