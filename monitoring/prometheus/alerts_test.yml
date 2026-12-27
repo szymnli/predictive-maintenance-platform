@@ -1,0 +1,56 @@
+rule_files:
+  - alerts.yml
+
+evaluation_interval: 1m
+
+tests:
+  - name: silent machines raise an alert after 5 minutes
+    interval: 1m
+    input_series:
+      - series: pdm_last_reading_timestamp_seconds{job="api"}
+        values: 0x10
+    alert_rule_test:
+      - eval_time: 4m
+        alertname: NoNewReadings
+        exp_alerts: []
+      - eval_time: 6m
+        alertname: NoNewReadings
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              job: api
+            exp_annotations:
+              summary: No machine data for 5 minutes. The line stopped or the connection is broken.
+
+  - name: broken sensor raises an alert, a few bad readings do not
+    interval: 1m
+    input_series:
+      - series: pdm_http_requests_total{method="POST", route="/readings", status="201"}
+        values: 0+90x20
+      - series: pdm_http_requests_total{method="POST", route="/readings", status="422"}
+        values: 0+1x10 20+10x10
+    alert_rule_test:
+      - eval_time: 9m
+        alertname: ManyRejectedReadings
+        exp_alerts: []
+      - eval_time: 19m
+        alertname: ManyRejectedReadings
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+            exp_annotations:
+              summary: More than 5% of readings fail validation. A sensor may be broken.
+
+  - name: token guessing raises an alert
+    interval: 1m
+    input_series:
+      - series: pdm_http_requests_total{method="GET", route="/readings", status="401"}
+        values: 0+10x10
+    alert_rule_test:
+      - eval_time: 6m
+        alertname: ManyDeniedRequests
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+            exp_annotations:
+              summary: More than 20 denied requests in 5 minutes. Someone may be guessing tokens.

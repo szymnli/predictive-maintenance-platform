@@ -28,7 +28,7 @@ services:
     depends_on:
       db:
         condition: service_healthy
-    networks: [frontend, backend]
+    networks: [frontend, backend, monitoring]
 
   nginx:
     image: nginx:1.31-alpine
@@ -44,9 +44,57 @@ services:
       - api
     networks: [frontend]
 
+  prometheus:
+    image: prom/prometheus:v3.17.0
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+      - --storage.tsdb.retention.time=7d
+    ports:
+      - "127.0.0.1:9090:9090"
+    volumes:
+      - ./monitoring/prometheus:/etc/prometheus:ro
+      - prometheus:/prometheus
+    mem_limit: 200m
+    networks: [monitoring]
+
+  node-exporter:
+    image: prom/node-exporter:v1.13.1
+    command:
+      - --path.rootfs=/host
+    volumes:
+      - /:/host:ro
+    mem_limit: 50m
+    networks: [monitoring]
+
+  grafana:
+    image: grafana/grafana:13.4.1
+    environment:
+      # Reachable only via localhost or an SSH tunnel, so no login and read-only
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
+      GF_AUTH_DISABLE_LOGIN_FORM: "true"
+      GF_AUTH_BASIC_ENABLED: "false"
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+      GF_ANALYTICS_CHECK_FOR_PLUGIN_UPDATES: "false"
+      GF_PLUGINS_PREINSTALL_DISABLED: "true"
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /etc/grafana/dashboards/platform.json
+    ports:
+      - "127.0.0.1:3000:3000"
+    volumes:
+      - ./monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./monitoring/grafana/dashboards:/etc/grafana/dashboards:ro
+    mem_limit: 300m
+    depends_on:
+      - prometheus
+    networks: [monitoring]
+
 volumes:
   pgdata:
+  prometheus:
 
 networks:
   frontend:
   backend:
+  monitoring:
